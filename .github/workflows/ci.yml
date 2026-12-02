@@ -14,8 +14,6 @@ jobs:
     uses: NoCoolUserName/code-quality/.github/workflows/readme-scope.yml@724232fb9c945728e5d0c2ce971805be693abd1b
 
   adventure-changes:
-    if: ${{ always() && !cancelled() && (needs.readme-scope.result != 'success' || needs.readme-scope.outputs.full != 'false') }}
-    needs: readme-scope
     name: Detect native Adventure changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -90,10 +88,10 @@ jobs:
 
   native-adventure:
     name: ARM64 Adventure build and gameplay
-    needs: [readme-scope, adventure-changes]
+    needs: adventure-changes
     # Evaluate even when detection fails/skips; only an explicit false skips
     # allocation. Keep this job/check name and all workflow triggers intact.
-    if: ${{ always() && !cancelled() && (needs.readme-scope.result != 'success' || needs.readme-scope.outputs.full != 'false') && (always() && !cancelled() && (needs.adventure-changes.result != 'success' || needs.adventure-changes.outputs.run_native != 'false')) }}
+    if: ${{ always() && !cancelled() && (needs.adventure-changes.result != 'success' || needs.adventure-changes.outputs.run_native != 'false') }}
     runs-on: macos-15
     timeout-minutes: 20
     steps:
