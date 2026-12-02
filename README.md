@@ -34,6 +34,55 @@ AI determination support in Executive summaries and a curated theme catalog.
 
 Original project code is available under MIT and the Volatility Software License 1.0. Integrated Volatility distributions follow VSL's source and notice requirements; see [LICENSING.md](LICENSING.md) for the component map and release steps.
 
+## How the pieces fit together
+
+```mermaid
+flowchart TD
+    WB["Workbench app<br/>The interface you use"]
+    CLIENT["Another MCP client<br/>such as Codex"]
+    CORE["volatility-mcp · the core server<br/>Lists plugins, validates requests, queues jobs and saves results"]
+    VOL["Volatility 3 · the analyzer<br/>Opens the memory image and runs the selected plugin"]
+    NATIVE["Official Volatility plugins<br/>PsList, DllList and others"]
+    XP["XP networking plugin<br/>Supplied by volatility-mcp"]
+    EXTRA["Plugins from separate projects<br/>CryptoMem, Linux Keyring, pypykatz, EVTXLog"]
+
+    WB -->|"uses the core included in the app"| CORE
+    CLIENT -->|"connects to an MCP server"| CORE
+    CORE -->|"calls the configured copy of Volatility 3"| VOL
+    VOL -->|"runs"| NATIVE
+    VOL -->|"runs when enabled"| XP
+    VOL -->|"runs when installed"| EXTRA
+```
+
+Choose **CryptoMem for Windows** in Workbench and the request reaches the core.
+The core asks Volatility 3 to run `windows.cryptomem.CryptoMem` against the memory
+image, saves the result, and makes it available to Workbench for display. An MCP
+client can request the same analysis through the core's `run_plugin` tool.
+**MCP** is the communication protocol clients use to call the server's tools.
+CryptoMem is one plugin project with three commands for Windows, Linux and macOS.
+The catalog counts those commands individually.
+
+Workbench uses the configured copy of Volatility 3 for each run. Its location
+determines which installed plugins are available.
+
+| Analyzer choice | Where its plugins come from |
+| --- | --- |
+| **Bundled analyzer** | The macOS app includes Volatility 3 and its official plugins, plus XP networking, CryptoMem, Linux Keyring, pypykatz and EVTXLog. The build places them in the app's runtime, ready for discovery. |
+| **Workbench-managed analyzer** | **Settings → Install optional community profile** creates a separate writable runtime, installs the pinned optional plugins, checks discovery and activates it after validation. |
+| **External analyzer** | Workbench uses an existing Volatility 3 installation you configure. Its installed plugins appear in the catalog. Use the core's explicit `plugins-install` command to add the supported community profile to that environment. |
+
+A **Python environment** contains an interpreter and its installed packages.
+A **virtual environment** (`venv`) gives a Python installation its own packages,
+so separate analyzer environments can have different plugin lists. A **pin**
+records the exact package version or source revision selected for a build.
+Workbench records pins for the core and plugin sources to make builds reproducible.
+
+The standalone MCP package includes the optional community inventory and installer.
+CryptoMem becomes available when installed in its configured analyzer. The native
+Workbench app already carries CryptoMem in its bundled analyzer. See
+[bundle contents](packaging/README.md#bundled-plugin-scope) and
+[plugin installation](docs/SETTINGS_AND_SYMBOLS.md).
+
 ## Implemented workflow
 
 - Register existing images by physical path, folder browser or macOS file picker.
